@@ -132,7 +132,7 @@ for (const value of ["%env.MODE%", ""]) test(`#382 stores resolved parameter ${J
 test("#382 every declared response leaf has fields or a native-file/secret/local exception", () => {
   const exceptions = [
     "builds artifacts download <id> <path>", "builds artifacts archive <id> <path>",
-    "builds source <id> <path>", "builds icon <id>", "builds aggregate-icon <id>",
+    "builds source <id> <path>", "builds icon <id>", "builds aggregate-icon <id>", "builds log download <id>",
     "jobs files download <id> <path>", "jobs files archive <id> <path>",
     "server files download <id> <path>", "server files archive <id> <path>",
     "vcs instances files download <id> <path>", "vcs instances files archive <id> <path>",
@@ -154,7 +154,7 @@ test("#382 every declared response leaf has fields or a native-file/secret/local
     }
   }
   walk(teamCityDefinition().commands);
-  assert.equal(count, 460);
+  assert.equal(count, 461);
   assert.deepEqual(missing.sort(), exceptions.sort());
 });
 

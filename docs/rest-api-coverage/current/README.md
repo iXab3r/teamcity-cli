@@ -14,10 +14,10 @@ Its SHA-256 is
 The frozen product 0.7.1 baseline (product commit `20ba82a`, audit committed as `599b1b2`) had
 180 covered, 268 partial and 1 missing operation; 448 of 449 were reachable.
 It had 456 service commands. Published 0.8.0 has 457 commands and already covers 449/449 operations.
-The candidate has 460:
+The candidate has 461:
 `users show <id>` remains available, with new job configuration, template and agent-parameter reads.
-238 ReadOnly, 171 Update, 37 Admin and 14 Credentials.
-Of these, 456 reach transport and 4 are local credential workflows without HTTP.
+239 ReadOnly, 171 Update, 37 Admin and 14 Credentials.
+Of these, 456 reach REST transport, one downloads a build log through the TeamCity browser route, and 4 are local credential workflows without HTTP.
 All 449 operations are issued by a command in the passing offline suite.
 
 ## Meaning and limits

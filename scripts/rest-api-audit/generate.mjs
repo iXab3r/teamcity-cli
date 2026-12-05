@@ -47,10 +47,17 @@ const matchers = facts.map(fact => ({ fact, literals: fact.swaggerPath.replace(/
     !part.startsWith('{') ? escape(part) : (parts[index - 1] ?? '').endsWith('/') || (parts[index - 1] ?? '').endsWith(':') ? '[^/]+' : '.*').join('') + '$') }));
 const rowsById = new Map(facts.map(fact => [fact.id, { leafCalls: [], directCalls: [] }]));
 const unmatched = [];
+const buildLogDownload = 'builds log download <id>';
+const nonRestLeaves = new Set();
 // Only when no template matches: a final path placeholder may carry a nested file path.
 const nested = matchers.filter(({ fact }) => /\/\{[^}]+\}$/.test(fact.swaggerPath)).map(({ fact, literals, pattern }) => ({ fact, literals,
   pattern: new RegExp(pattern.source.replace(/\[\^\/\]\+\$$/, '.+$')) }));
 for (const call of observed) {
+  // The TeamCity log download is a browser route outside the pinned REST inventory.
+  if (call.method === 'GET' && call.path === '/downloadBuildLog.html' && call.leaf?.command === buildLogDownload) {
+    if (!call.probe) nonRestLeaves.add(buildLogDownload);
+    continue;
+  }
   const match = list => list.filter(({ fact, pattern }) => fact.method === call.method && pattern.test(call.path)).sort((a, b) => b.literals - a.literals);
   let candidates = match(matchers);
   if (!candidates.length) candidates = match(nested);
@@ -102,7 +109,8 @@ const statuses = ['covered', 'partial', 'missing'];
 const count = rows => ({ total: rows.length, ...Object.fromEntries(statuses.map(status => [status, rows.filter(row => row.status === status).length])) });
 const tally = names => Object.fromEntries(Object.entries(Object.groupBy(names, name => name)).map(([name, list]) => [name, list.length]).sort());
 const bound = operationRows.filter(row => row.bindings.length);
-const observedLeaves = new Set(bound.flatMap(row => row.bindings.map(binding => binding.command)));
+assert(nonRestLeaves.has(buildLogDownload), 'The non-REST log download needs passing offline evidence.');
+const observedLeaves = new Set([...bound.flatMap(row => row.bindings.map(binding => binding.command)), ...nonRestLeaves]);
 const summary = { baselineHead: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), dateUTC: lock.retrievedDateUTC,
   ...count(operationRows), reached: bound.length,
   byPermission: Object.fromEntries(['ReadOnly', 'Update'].map(permission => [permission, count(operationRows.filter(row => row.permissionCategory === permission))])),
@@ -113,6 +121,7 @@ const summary = { baselineHead: execFileSync('git', ['rev-parse', 'HEAD'], { enc
   nonLeafTransportOperations: operationRows.filter(row => !row.bindings.length && row.verification.nonLeafTransportTests.length).map(row => row.id),
   gateDiffersFromMethod: operationRows.filter(row => row.gateDiffersFromMethod.length).map(row => row.id),
   leaves: leaves.length, leafPermissions: tally(leaves.map(leaf => leaf.permission)), leavesReachingTransport: observedLeaves.size,
+  nonRestLeaves: [...nonRestLeaves].sort(),
   localLeavesWithoutRequest: leaves.filter(leaf => !observedLeaves.has(leaf.command)).map(leaf => leaf.command),
   unmatchedObservedRequests: [...new Set(unmatched)].sort(),
 };

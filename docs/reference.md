@@ -734,12 +734,14 @@ option-like paths or output names beginning with `-`. An empty listing prints
 ```text
 teamcity-cli builds artifacts list 12345 --limit 20 --profile uat --json
 teamcity-cli builds artifacts download 12345 dist/application.zip --output application.zip --profile uat --json
+teamcity-cli builds log download 12345 --output build.log --profile uat --json
 teamcity-cli builds source 12345 src/example.ts --output example.ts --profile uat --json
 teamcity-cli users avatar download 123 --size 64 --output avatar.png --profile uat --json
 ```
 
 Downloads default to the invocation working directory. Files and source use the final resource
 path component, archives append `.zip`, avatars use `avatar.png`, and status icons use `statusIcon.svg`.
+`builds log download` saves the available plain log for a running or finished Build as `build-<id>.log`.
 Unsafe or ambiguous default names are rejected. Optional `--output <path>` resolves relative paths
 against the invocation directory and uses absolute paths as supplied. The parent must exist.
 Core stages beside the destination in a private `.download-*` directory. Result is
@@ -983,11 +985,11 @@ their summaries; with fields, nonempty bodies return as JSON or text. Malformed 
 endpoints still fails. The [projection contract](product-contract.md#field-projections) defines masking,
 partial failures and workflow behavior.
 
-The instantiated declaration tree has **460 leaves: 439 accept `--fields`**. These are the 21 exceptions:
+The instantiated declaration tree has **461 leaves: 439 accept `--fields`**. These are the 22 exceptions:
 
 | Leaves | Native-output reason |
 |---|---|
-| `builds artifacts download/archive`; `builds source/icon/aggregate-icon`; `jobs files download/archive`; `server files download/archive`; `vcs instances files download/archive`; `users avatar download/download-hash` | 13 downloads already save the native bytes; JSON reports the saved file and no-clobber/byte-limit checks still apply. |
+| `builds artifacts download/archive`; `builds source/icon/aggregate-icon`; `builds log download`; `jobs files download/archive`; `server files download/archive`; `vcs instances files download/archive`; `users avatar download/download-hash` | 14 downloads save the native bytes; JSON reports the saved file and no-clobber/byte-limit checks still apply. |
 | `builds resolve-parameter`; `projects secure create-reference/resolve`; `pools tokens create` | Four secret-only responses are stored under `--store-as`; printing them would violate the storage contract. |
 | `projects secure forget-reference`; `users tokens forget`; `credentials import/forget` | Four local credential operations have no HTTP response. |
 

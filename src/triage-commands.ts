@@ -65,6 +65,7 @@ export function createTriageCommands(
   clientFor: (context: CommandContext) => Promise<TeamCityClient>,
   pageOptions: readonly OptionDefinition[],
   muteCommands: readonly CommandDefinition[],
+  downloadLog: CommandDefinition,
 ) {
   const leaf = clientLeaf(clientFor);
   const num = (values: Record<string, unknown>, key: string) => Number(text(values, key));
@@ -198,7 +199,8 @@ export function createTriageCommands(
       Permission.Update,
       (c, { args, options }) => c.finishBuild(num(args, "id"), args.timestamp, fieldsFromOptions(options)), [fieldsOption]
     ),
-    command("log", "Append plain build log text", [
+    command("log", "Read or append build logs", [
+      downloadLog,
       leaf(
         "append <id>",
         "Append build log text",

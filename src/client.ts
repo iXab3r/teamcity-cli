@@ -5214,6 +5214,16 @@ export class TeamCityClient {
     );
   }
   /** Save verified bytes without overwriting; cwd is the captured invocation directory. */
+  public async downloadBuildLog(id: string | number, cwd: string, options: DownloadOptions = {}) {
+    const buildId = integerId(id, "Build ID");
+    return this.#download(
+      "/downloadBuildLog.html",
+      { buildId: String(buildId), plain: "true" },
+      cwd,
+      { ...options, name: `build-${buildId}.log` },
+      "text",
+    );
+  }
   public async downloadSource(
     id: string,
     path: string,
@@ -5315,7 +5325,7 @@ export class TeamCityClient {
     options: DownloadOptions & { name: string },
     format: files.DownloadFormat,
   ) {
-    const accept = format === "png" ? "image/png" : format === "svg" ? "image/svg+xml" : "*/*";
+    const accept = format === "png" ? "image/png" : format === "svg" ? "image/svg+xml" : format === "text" ? "text/plain" : "*/*";
     return saveDownload(
       cwd,
       options,

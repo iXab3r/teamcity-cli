@@ -130,7 +130,7 @@ export function teamCityDefinition(runtime?: CliRuntime): CliDefinition {
   const authoring = createAuthoringCommands(client, pageOptions, bulk);
   const files = createFileCommands(client);
   const system = createSystemCommands(client, pageOptions, files.avatar);
-  const triage = createTriageCommands(client, pageOptions, system.mutes);
+  const triage = createTriageCommands(client, pageOptions, system.mutes, files.buildLogDownload);
   const admin = createAdminCommands(client, pageOptions, system.users);
   const infrastructure = createInfrastructureCommands(client, pageOptions, files.instances);
   const operators = createOperatorCommands(client, pageOptions, bulk, triage, system.pools);
