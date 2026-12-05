@@ -248,8 +248,16 @@ export function createFileCommands(clientFor: (c: CommandContext) => Promise<Tea
       ),
     ]),
   ];
+  const buildLogDownload = command(
+    "download <id>",
+    "Save a build log",
+    async ({ args, options }, context) =>
+      (await clientFor(context)).downloadBuildLog(args.id, context.cwd, destination(options)),
+    { permission: R, options: output, view: savedFileRecord },
+  );
   return {
     avatar,
+    buildLogDownload,
     builds,
     projects,
     jobs: [settings("jobs"), tree("files", "jobs")],

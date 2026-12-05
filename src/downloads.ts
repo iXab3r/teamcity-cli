@@ -24,7 +24,7 @@ function mediaType(response: Response, format: DownloadFormat) {
       ? ["image/png"]
       : format === "zip"
         ? ["application/zip", "application/x-zip-compressed", "application/octet-stream"]
-        : undefined;
+        : format === "text" ? ["text/plain"] : undefined;
   if (allowed && !allowed.includes(media)) {
     throw new Error("Unexpected download media type.");
   }

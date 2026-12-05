@@ -4,7 +4,7 @@ import { collection, integer } from "./system-models.js";
 import { credentialAlias } from "./admin-models.js";
 import { pathSegment } from "./authoring-models.js";
 export type FileTree = "jobs" | "builds" | "instances" | "server";
-export type DownloadFormat = "bytes" | "zip" | "png" | "svg";
+export type DownloadFormat = "bytes" | "zip" | "png" | "svg" | "text";
 export const fileFields = "name,size,modificationTime";
 export const artifactFileFields = `${fileFields},children(href),content(href)`;
 export function remotePath(value: string) {

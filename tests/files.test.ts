@@ -763,3 +763,46 @@ test("artifact browsing projects directory/archive flags, completeness and profi
     { count: 0, items: [], hasMore: false });
   assert.equal(queries.length, 6, "Each listing makes one nonrecursive request.");
 });
+
+test("downloads the plain build log using the TeamCity download route", async context => {
+  const t = await fileRuntime(context);
+  const bytes = Buffer.from("first line\r\nsecond line\r\n");
+  try {
+    server.use(http.get("https://teamcity.test/downloadBuildLog.html", ({ request }) => {
+      assert.deepEqual(Object.fromEntries(new URL(request.url).searchParams), { buildId: "7", plain: "true" });
+      assert.equal(request.headers.get("Authorization"), "Bearer fixture-token");
+      assert.equal(request.headers.get("Accept"), "text/plain");
+      return new HttpResponse(bytes, { headers: { "Content-Type": "text/plain; charset=UTF-8" } });
+    }));
+    assert.equal(await t.cli.run(["builds", "log", "download", "7", "--json"]), 0, t.runtime.stderr());
+    const path = join(t.root, "build-7.log");
+    assert.deepEqual(JSON.parse(t.runtime.stdout()), {
+      path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), mediaType: "text/plain",
+    });
+    assert.deepEqual(await readFile(path), bytes);
+  } finally { await t.cleanup(); }
+});
+
+test("guest build log downloads explicitly select guest access on the browser route", async context => {
+  const t = await fileRuntime(context);
+  try {
+    await t.cli.execute(["profile", "configure", "public", "--url", "https://teamcity.test", "--guest"]);
+    server.use(http.get("https://teamcity.test/downloadBuildLog.html", ({ request }) => {
+      assert.deepEqual(Object.fromEntries(new URL(request.url).searchParams), { buildId: "7", plain: "true", guest: "1" });
+      assert.equal(request.headers.get("Authorization"), null);
+      return HttpResponse.text("guest log");
+    }));
+    await t.cli.execute(["builds", "log", "download", "7", "--profile", "public"]);
+    assert.equal(await readFile(join(t.root, "build-7.log"), "utf8"), "guest log");
+  } finally { await t.cleanup(); }
+});
+
+test("rejects an HTML response for a plain build log", async context => {
+  const t = await fileRuntime(context);
+  try {
+    server.use(http.get("https://teamcity.test/downloadBuildLog.html", () => HttpResponse.html("<p>Sign in</p>")));
+    const result = await t.runtime.run(t.cli, ["builds", "log", "download", "7", "--json"]);
+    assert.equal(result.exitCode, 1);
+    assert.ok(!(await readdir(t.root)).includes("build-7.log"));
+  } finally { await t.cleanup(); }
+});

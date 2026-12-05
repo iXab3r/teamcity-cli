@@ -46,7 +46,7 @@ scripts and plain settings that 0.8.0 hid. The matrix does not measure response-
 </picture>
 
 The JetBrains CLI also has a raw `teamcity api` request command and features outside this API
-(build logs, pipelines, agent terminals) that this tool does not have. `bbox` and `tctest` are
+(live log watching, pipelines, agent terminals) that this tool does not have. `bbox` and `tctest` are
 small single-purpose tools: build triggering and clean-up, and test runs for pull requests.
 Numbers, method and caveats: [coverage comparison](docs/coverage-comparison.md).
 
