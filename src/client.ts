@@ -5218,7 +5218,7 @@ export class TeamCityClient {
     const buildId = integerId(id, "Build ID");
     return this.#download(
       "/downloadBuildLog.html",
-      { buildId: String(buildId), plain: "true" },
+      { buildId: String(buildId), plain: "true", ...(this.#guest ? { guest: "1" } : {}) },
       cwd,
       { ...options, name: `build-${buildId}.log` },
       "text",

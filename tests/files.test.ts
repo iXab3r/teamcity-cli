@@ -783,6 +783,20 @@ test("downloads the plain build log using the TeamCity download route", async co
   } finally { await t.cleanup(); }
 });
 
+test("guest build log downloads explicitly select guest access on the browser route", async context => {
+  const t = await fileRuntime(context);
+  try {
+    await t.cli.execute(["profile", "configure", "public", "--url", "https://teamcity.test", "--guest"]);
+    server.use(http.get("https://teamcity.test/downloadBuildLog.html", ({ request }) => {
+      assert.deepEqual(Object.fromEntries(new URL(request.url).searchParams), { buildId: "7", plain: "true", guest: "1" });
+      assert.equal(request.headers.get("Authorization"), null);
+      return HttpResponse.text("guest log");
+    }));
+    await t.cli.execute(["builds", "log", "download", "7", "--profile", "public"]);
+    assert.equal(await readFile(join(t.root, "build-7.log"), "utf8"), "guest log");
+  } finally { await t.cleanup(); }
+});
+
 test("rejects an HTML response for a plain build log", async context => {
   const t = await fileRuntime(context);
   try {
