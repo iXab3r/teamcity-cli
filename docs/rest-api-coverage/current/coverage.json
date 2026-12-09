@@ -10322,7 +10322,7 @@
      "--start <offset>",
      "--fields <projection>",
      "--project <id>",
-     "--currently-failing <boolean>"
+     "--currently-failing <value>"
     ],
     "clientMethod": null
    }
@@ -13171,8 +13171,8 @@
     "options": [
      "--status <status>",
      "--test <id>",
-     "--new-failure <boolean>",
-     "--muted <boolean>",
+     "--new-failure <value>",
+     "--muted <value>",
      "--fields <projection>",
      "--limit <count>",
      "--start <offset>"
@@ -13297,7 +13297,7 @@
      "--start <offset>",
      "--fields <projection>",
      "--project <id>",
-     "--currently-failing <boolean>",
+     "--currently-failing <value>",
      "--build <id>"
     ],
     "clientMethod": null
