@@ -740,7 +740,7 @@ test("artifact browsing projects directory/archive flags, completeness and profi
   assert.equal(listed.exitCode, 0, listed.stderr);
   assert.match(listed.stdout, /dist\//);
   assert.match(listed.stdout, /app.zip \(archive\)/);
-  assert.match(listed.stdout, /More results: --limit 3/);
+  assert.match(listed.stdout, /More results: --start 2/);
   assert.match(listed.stdout, /teamcity-cli builds artifacts children 7 dist --profile uat/);
   assert.match(listed.stdout, /teamcity-cli builds artifacts download 7 app.zip --output app.zip --profile uat/);
   assert.equal(queries[0]?.searchParams.get("locator"), "hidden:any,count:3,browseArchives:true");

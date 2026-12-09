@@ -6767,6 +6767,10 @@
     "permission": "ReadOnly",
     "options": [
      "--job <id>",
+     "--number <number>",
+     "--pinned <value>",
+     "--failed-to-start <value>",
+     "--snapshot-dependency <locator>",
      "--default-filter <value>",
      "--project <id>",
      "--branch <name>",
@@ -6816,6 +6820,7 @@
     "tests/paging.test.ts",
     "tests/presentation.test.ts",
     "tests/thin-requests.test.ts",
+    "tests/triage-navigation.test.ts",
     "tests/validation-contract.test.ts"
    ],
    "nonLeafTransportTests": [
@@ -7156,6 +7161,7 @@
     "permission": "ReadOnly",
     "options": [
      "--limit <count>",
+     "--start <offset>",
      "--resolve-parameters <boolean>",
      "--log-build-usage <boolean>",
      "--fields <projection>",
@@ -7201,7 +7207,8 @@
     "tests/files.test.ts",
     "tests/list-defaults.test.ts",
     "tests/m03-review-regressions.test.ts",
-    "tests/presentation.test.ts"
+    "tests/presentation.test.ts",
+    "tests/triage-navigation.test.ts"
    ],
    "nonLeafTransportTests": [],
    "liveService": "not-run",
@@ -7448,6 +7455,7 @@
     "permission": "ReadOnly",
     "options": [
      "--limit <count>",
+     "--start <offset>",
      "--resolve-parameters <boolean>",
      "--log-build-usage <boolean>",
      "--fields <projection>",
@@ -7492,7 +7500,8 @@
     "tests/artifact-projection.test.ts",
     "tests/files.test.ts",
     "tests/list-defaults.test.ts",
-    "tests/presentation.test.ts"
+    "tests/presentation.test.ts",
+    "tests/triage-navigation.test.ts"
    ],
    "nonLeafTransportTests": [],
    "liveService": "not-run",
@@ -8597,7 +8606,8 @@
     "options": [
      "--limit <count>",
      "--start <offset>",
-     "--fields <projection>"
+     "--fields <projection>",
+     "--changes-from-dependencies <boolean>"
     ],
     "clientMethod": null
    }
@@ -8620,7 +8630,8 @@
   "verification": {
    "existingOffline": "exercised-in-passing-suite",
    "tests": [
-    "tests/changes-projection.test.ts"
+    "tests/changes-projection.test.ts",
+    "tests/triage-navigation.test.ts"
    ],
    "nonLeafTransportTests": [
     "tests/client-builds.test.ts:188"
@@ -10309,7 +10320,9 @@
     "options": [
      "--limit <count>",
      "--start <offset>",
-     "--fields <projection>"
+     "--fields <projection>",
+     "--project <id>",
+     "--currently-failing <boolean>"
     ],
     "clientMethod": null
    }
@@ -10333,6 +10346,7 @@
    "existingOffline": "exercised-in-passing-suite",
    "tests": [
     "tests/authoring.test.ts",
+    "tests/triage-navigation.test.ts",
     "tests/triage-projection.test.ts"
    ],
    "nonLeafTransportTests": [],
@@ -13152,10 +13166,13 @@
     "clientMethod": null
    },
    {
-    "command": "builds tests <id>",
+    "command": "builds tests [id]",
     "permission": "ReadOnly",
     "options": [
      "--status <status>",
+     "--test <id>",
+     "--new-failure <boolean>",
+     "--muted <boolean>",
      "--fields <projection>",
      "--limit <count>",
      "--start <offset>"
@@ -13184,6 +13201,7 @@
     "tests/build-flow.test.ts",
     "tests/native-responses.test.ts",
     "tests/presentation.test.ts",
+    "tests/triage-navigation.test.ts",
     "tests/triage-projection.test.ts"
    ],
    "nonLeafTransportTests": [
@@ -13239,6 +13257,7 @@
    "existingOffline": "exercised-in-passing-suite",
    "tests": [
     "tests/authoring.test.ts",
+    "tests/triage-navigation.test.ts",
     "tests/triage-projection.test.ts",
     "tests/triage.test.ts"
    ],
@@ -13276,7 +13295,10 @@
     "options": [
      "--limit <count>",
      "--start <offset>",
-     "--fields <projection>"
+     "--fields <projection>",
+     "--project <id>",
+     "--currently-failing <boolean>",
+     "--build <id>"
     ],
     "clientMethod": null
    }
@@ -13300,6 +13322,7 @@
    "existingOffline": "exercised-in-passing-suite",
    "tests": [
     "tests/authoring.test.ts",
+    "tests/triage-navigation.test.ts",
     "tests/triage-projection.test.ts"
    ],
    "nonLeafTransportTests": [],
