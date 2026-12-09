@@ -465,7 +465,7 @@ export function createTriageCommands(
           c.listTriageEntities(kind, { ...page(options), ...optionalText(options, "project"), ...optionalText(options, "build"),
             ...optionalText(options, "currentlyFailing"), fields: fieldsFromOptions(options) }),
         [...pageOptions, fieldsOption, option("--project <id>", "Select an affected project"),
-          booleanOption("--currently-failing <boolean>", "Select by current failure state"),
+          option("--currently-failing <value>", "Select by current failure state"),
           ...(kind === "test" ? [option("--build <id>", "Select tests in a build")] : [])],
       ),
       leaf(

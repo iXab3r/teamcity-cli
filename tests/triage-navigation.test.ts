@@ -20,16 +20,23 @@ for (const [argv, resource, selector] of [
   [["problems", "list", "--project", "Example", "--currently-failing", "true"], "problems", "affectedProject:(id:Example),currentlyFailing:true"],
   [["builds", "tests", "--test=-9007199254740993"], "testOccurrences", "test:(id:-9007199254740993)"],
   [["builds", "tests", "101", "--muted", "true", "--status", "failure"], "testOccurrences", "build:(id:101),muted:true,status:failure"],
+  [["builds", "tests", "101", "--muted", "any", "--new-failure", "any"], "testOccurrences", "build:(id:101),newFailure:any,muted:any"],
+  [["tests", "list", "--project", "Example", "--currently-failing", "any"], "tests", "affectedProject:(id:Example),currentlyFailing:any"],
 ] as const) {
   test("native selection " + selector, async t => {
     const rt = await createTestRuntime(t);
+    const row = selector.includes("failedToStart:true") ? { id: 101, failedToStart: true, status: "UNKNOWN" }
+      : selector.includes("muted:true") ? { id: "build:(id:101),id:2000000002", muted: true, status: "FAILURE" }
+      : { id: selector.includes("from:(id:101)") ? 102 : 100 };
     server.use(http.get("*", ({ request }) => {
       const url = new URL(request.url);
       assert.equal(url.pathname, "/app/rest/" + resource);
       assert.equal(url.searchParams.get("locator"), selector + ",start:0,count:101");
-      return HttpResponse.json({});
+      const key = { builds: "build", tests: "test", problems: "problem", testOccurrences: "testOccurrence" }[resource];
+      return HttpResponse.json({ [key]: [row] });
     }));
-    await rt.json(rt.createCli(), [...argv, "--fields", "id"]);
+    const result = await rt.json(rt.createCli(), [...argv, "--fields", Object.keys(row).join(",")]);
+    assert.deepEqual(result, { count: 1, items: [row], hasMore: false, nextStart: null });
   });
 }
 
@@ -41,13 +48,13 @@ test("open the exact invocation selected by new failure, including a retry", asy
     const url = new URL(request.url);
     if (url.pathname === "/app/rest/testOccurrences") {
       assert.equal(url.searchParams.get("locator"), "build:(id:101),newFailure:true,status:failure,start:0,count:101");
-      return HttpResponse.json({ testOccurrence: ids.map(id => ({ id })) });
+      return HttpResponse.json({ testOccurrence: ids.map(id => ({ id, newFailure: true, test: { id: "501" } })) });
     }
     const id = url.pathname.slice("/app/rest/testOccurrences/".length);
     assert.ok(ids.includes(id));
     return HttpResponse.json({ id });
   }));
-  const page = await cli.execute(["builds", "tests", "101", "--status", "failure", "--new-failure", "true", "--fields", "id"]) as {items: {id:string}[]};
+  const page = await cli.execute(["builds", "tests", "101", "--status", "failure", "--new-failure", "true", "--fields", "id,newFailure,test(id)"]) as {items: {id:string}[]};
   const argv = page.items.map(({id}) => ["tests", "occurrence", id, "--fields", "id"]);
   assert.deepEqual(await rt.rpc(cli, argv), ids.map((id, i) => ({jsonrpc:"2.0", id:i, result:{id}})));
 });
