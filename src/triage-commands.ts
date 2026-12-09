@@ -1,4 +1,4 @@
-import { nativeInput } from "./command-support.js";
+import { nativeInput, optionalText } from "./command-support.js";
 import { fieldsOption, fieldsFromOptions } from "./projection.js";
 import { stringList, withView } from "./presentation.js";
 import {
@@ -462,8 +462,11 @@ export function createTriageCommands(
         "List results",
         Permission.ReadOnly,
         (c, { options }) =>
-          c.listTriageEntities(kind, { ...page(options), fields: fieldsFromOptions(options) }),
-        [...pageOptions, fieldsOption],
+          c.listTriageEntities(kind, { ...page(options), ...optionalText(options, "project"), ...optionalText(options, "build"),
+            ...optionalText(options, "currentlyFailing"), fields: fieldsFromOptions(options) }),
+        [...pageOptions, fieldsOption, option("--project <id>", "Select an affected project"),
+          option("--currently-failing <value>", "Select by current failure state"),
+          ...(kind === "test" ? [option("--build <id>", "Select tests in a build")] : [])],
       ),
       leaf(
         "show <id>",
@@ -477,8 +480,8 @@ export function createTriageCommands(
         "Read one build + test/problem occurrence",
         Permission.ReadOnly,
         (c, { args, options }) =>
-          c.getTriageOccurrence(kind, args.id, num(options, "build"), fieldsFromOptions(options)),
-        [fieldsOption, option("--build <id>", "Select a build", true)],
+          c.getTriageOccurrence(kind, args.id, options.build === undefined ? undefined : num(options, "build"), fieldsFromOptions(options)),
+        [fieldsOption, option("--build <id>", "Select a build for a logical ID", kind === "problem")],
       ),
     ]),
   );

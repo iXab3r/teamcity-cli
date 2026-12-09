@@ -42,6 +42,8 @@ export function createFileCommands(clientFor: (c: CommandContext) => Promise<Tea
     );
   const nativeOptions = (kind: FileTree, action: string): OptionDefinition[] =>
     [
+      ...(kind === "builds" && (action === "list" || action === "children")
+        ? [{ ...option("--start <offset>", "Skip artifacts before this offset"), parse: integerValue }] : []),
       ...(kind === "instances" || kind === "server"
         ? []
         : [booleanOption("--resolve-parameters <boolean>", "Resolve parameters in artifact paths")]),
@@ -63,7 +65,8 @@ export function createFileCommands(clientFor: (c: CommandContext) => Promise<Tea
         "List root files",
         R,
         (c, { args, options }) =>
-          c.listFiles(kind, args.id, undefined, Number(options.limit), controls(options)),
+          c.listFiles(kind, args.id, undefined, Number(options.limit), controls(options),
+            options.start as number | undefined),
         [count, ...nativeOptions(kind, "list")],
       )),
       withView(fileTable, leaf(
@@ -71,7 +74,8 @@ export function createFileCommands(clientFor: (c: CommandContext) => Promise<Tea
         "List directory children",
         R,
         (c, { args, options }) =>
-          c.listFiles(kind, args.id, args.path, Number(options.limit), controls(options)),
+          c.listFiles(kind, args.id, args.path, Number(options.limit), controls(options),
+            options.start as number | undefined),
         [count, ...nativeOptions(kind, "children")],
       )),
       leaf(

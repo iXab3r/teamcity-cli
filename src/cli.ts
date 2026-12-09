@@ -302,6 +302,10 @@ export function teamCityDefinition(runtime?: CliRuntime): CliDefinition {
             const state = stringOption(options, "state") as TeamCityBuildState | undefined;
             const status = stringOption(options, "status") as TeamCityBuildStatus | undefined;
             return c.listBuilds({
+              ...optionalText(options, "number"),
+              ...optionalText(options, "pinned"),
+              ...optionalText(options, "failedToStart"),
+              ...optionalText(options, "snapshotDependency"),
               ...optionalText(options, "defaultFilter"),
               ...(job === undefined ? { lookupLimit: buildLookupLimit(context.environment) } : {}),
               ...(job === undefined ? {} : { job }),
@@ -315,6 +319,10 @@ export function teamCityDefinition(runtime?: CliRuntime): CliDefinition {
           },
           [
             { flags: "--job <id>", description: "Limit builds to one job" },
+            { flags: "--number <number>", description: "Select a displayed build number" },
+            { flags: "--pinned <value>", description: "Select pinned builds (true, false or any)" },
+            { flags: "--failed-to-start <value>", description: "Filter by failed-to-start state" },
+            { flags: "--snapshot-dependency <locator>", description: "Select snapshot graph dimensions (from or to)" },
             { flags: "--default-filter <value>", description: "Set defaultFilter (default: false)" },
             { flags: "--project <id>", description: "Limit builds to one affected project" },
             { flags: "--branch <name>", description: "Select name, @default, or @this (Git branch)" },
@@ -334,12 +342,15 @@ export function teamCityDefinition(runtime?: CliRuntime): CliDefinition {
         flow.wait,
         flow.diagnose,
         withView(testTable, leaf(
-          "tests <id>",
-          "List test occurrences for a build",
+          "tests [id]",
+          "List build or test occurrences",
           Permission.ReadOnly,
           (c, { args, options }) => {
             const status = stringOption(options, "status") as TeamCityTestStatus | undefined;
-            return c.listBuildTests(integerValue(args.id), {
+            return c.listBuildTests(typeof args.id === "string" ? integerValue(args.id) : undefined, {
+              ...optionalText(options, "test"),
+              ...optionalText(options, "newFailure"),
+              ...optionalText(options, "muted"),
               ...(status === undefined ? {} : { status }),
               ...pageValues(options),
               fields: fieldsFromOptions(options),
@@ -350,6 +361,9 @@ export function teamCityDefinition(runtime?: CliRuntime): CliDefinition {
               flags: "--status <status>",
               description: "Select failure, success, error, warning, normal or unknown",
             },
+            { flags: "--test <id>", description: "Select the history of a logical test" },
+            { flags: "--new-failure <value>", description: "Select new or repeated failures" },
+            { flags: "--muted <value>", description: "Select occurrences by historical mute state" },
             fieldsOption,
             ...pageOptions,
           ],
@@ -372,9 +386,9 @@ export function teamCityDefinition(runtime?: CliRuntime): CliDefinition {
           (c, { args, options }) =>
             c.listBuildChanges(
               integerValue(args.id),
-              { ...pageValues(options), fields: fieldsFromOptions(options) },
+              { ...pageValues(options), ...optionalText(options, "changesFromDependencies"), fields: fieldsFromOptions(options) },
             ),
-          [...pageOptions, fieldsOption],
+          [...pageOptions, fieldsOption, booleanOption("--changes-from-dependencies <boolean>", "Include changes from dependency builds")],
         ),
         withView(buildRecord, leaf(
           "cancel <id>",

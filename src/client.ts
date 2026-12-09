@@ -131,6 +131,11 @@ import {
   type ChangeSummary,
 } from "./operator-models.js";
 
+// Signed TeamCity test IDs are 64-bit strings, including values outside JS integer precision.
+function logicalTestDimension(id: string): string {
+  return /^-?\d+$/.test(id) ? `test:(id:${id})` : nestedId("test", id, "Test ID");
+}
+
 const userFields = "id,username,name,email";
 const serverFields =
   "version,versionMajor,versionMinor,buildNumber,startTime,currentTime,role,webUrl";
@@ -185,12 +190,19 @@ export interface ListBuildsOptions<F extends string | undefined = string | undef
   branch?: string | { name: string };
   state?: TeamCityBuildState;
   status?: TeamCityBuildStatus;
+  number?: string;
+  pinned?: string;
+  failedToStart?: string;
+  snapshotDependency?: string;
   defaultFilter?: string;
   lookupLimit?: number;
 }
 
 export interface ListBuildTestsOptions<F extends string | undefined = string | undefined> extends TeamCityPageOptions {
   fields?: F;
+  test?: string;
+  newFailure?: string;
+  muted?: string;
   status?: TeamCityTestStatus;
 }
 
@@ -497,6 +509,10 @@ export class TeamCityClient {
         options.project !== undefined
           ? nestedId("affectedProject", options.project, "TeamCity project ID")
           : undefined,
+        options.number === undefined ? undefined : `number:${/^[\w.-]+$/.test(options.number) ? options.number : locatorValue(options.number, "Build number")}`,
+        options.pinned === undefined ? undefined : `pinned:${locatorValue(options.pinned, "Pinned")}`,
+        options.failedToStart === undefined ? undefined : `failedToStart:${locatorValue(options.failedToStart, "Failed to start")}`,
+        options.snapshotDependency === undefined ? undefined : `snapshotDependency:(${options.snapshotDependency})`,
         options.state === undefined ? undefined : `state:${locatorValue(options.state, "Build state")}`,
         options.status === undefined ? undefined : `status:${locatorValue(options.status, "Build status")}`,
       ],
@@ -545,13 +561,17 @@ export class TeamCityClient {
   }
 
   public listBuildTests<F extends string | undefined = undefined>(
-    id: number,
+    id: number | undefined,
     options: ListBuildTestsOptions<F> = {},
   ): Promise<TeamCityPage<Projected<TeamCityTestOccurrence, F>>> {
+    if (id === undefined && options.test === undefined) throw new Error("Specify a build ID or --test <id>.");
     return this.#list(
       "/app/rest/testOccurrences",
       [
-        `build:(id:${integerId(id, "TeamCity build ID")})`,
+        id === undefined ? undefined : `build:(id:${integerId(id, "TeamCity build ID")})`,
+        options.test === undefined ? undefined : logicalTestDimension(options.test),
+        options.newFailure === undefined ? undefined : `newFailure:${locatorValue(options.newFailure, "New failure")}`,
+        options.muted === undefined ? undefined : `muted:${locatorValue(options.muted, "Muted")}`,
         options.status === undefined ? undefined : `status:${locatorValue(options.status, "Test status")}`,
       ],
       "testOccurrence",
@@ -577,11 +597,12 @@ export class TeamCityClient {
 
   public listBuildChanges<F extends string | undefined = undefined>(
     id: number,
-    options: TeamCityPageOptions & { fields?: F } = {},
+    options: TeamCityPageOptions & { fields?: F; changesFromDependencies?: string } = {},
   ): Promise<TeamCityPage<Projected<TeamCityChange, F>>> {
     return this.#list(
       "/app/rest/changes",
-      [`build:(id:${integerId(id, "TeamCity build ID")})`],
+      [`build:(id:${integerId(id, "TeamCity build ID")})`, options.changesFromDependencies === undefined
+        ? undefined : `changesFromDependencies:${locatorValue(options.changesFromDependencies, "Changes from dependencies")}`],
       "change",
       changeFields,
       (item) => {
@@ -3132,9 +3153,13 @@ export class TeamCityClient {
 
   public listTriageEntities<F extends string | undefined = undefined>(
     kind: "test" | "problem",
-    page: TeamCityPageOptions & { fields?: F } = {},
+    page: TeamCityPageOptions & { fields?: F; project?: string; build?: string; currentlyFailing?: string } = {},
   ) {
-    return this.#list(`/app/rest/${kind}s`, [], kind,
+    return this.#list(`/app/rest/${kind}s`, [
+      page.project === undefined ? undefined : nestedId("affectedProject", page.project, "Project ID"),
+      page.build === undefined ? undefined : nestedId("build", integerId(page.build, "Build ID"), "Build ID"),
+      page.currentlyFailing === undefined ? undefined : `currentlyFailing:${locatorValue(page.currentlyFailing, "Currently failing")}`,
+    ], kind,
       kind === "test" ? "id,name" : triage.problemFields,
       (item) => triage.safeEntity(item, kind), page);
   }
@@ -3157,13 +3182,19 @@ export class TeamCityClient {
   public async getTriageOccurrence<F extends string | undefined = undefined>(
     kind: "test" | "problem",
     id: string,
-    buildId: number,
+    buildId?: number,
     projection?: F,
   ) {
-    const locator = joinLocator(
-      nestedId("build", integerId(buildId, "Build ID"), "Build ID"),
-      nestedId(kind, id, "Target ID"),
-    );
+    const exact = kind === "test" && /^build:\(id:(\d+)\),id:-?\d+$/.exec(id);
+    let locator: string;
+    if (exact) {
+      if (buildId !== undefined && String(buildId) !== exact[1]) throw new Error("Occurrence and --build refer to different builds.");
+      locator = id;
+    } else {
+      if (buildId === undefined) throw new Error("A logical ID requires --build <id>.");
+      locator = joinLocator(nestedId("build", integerId(buildId, "Build ID"), "Build ID"),
+        kind === "test" ? logicalTestDimension(id) : nestedId(kind, id, "Target ID"));
+    }
     const fields = kind === "test" ? triage.testOccurrenceFields : triage.problemOccurrenceFields;
     return this.#projectedJson(
       "GET",
@@ -5101,6 +5132,7 @@ export class TeamCityClient {
     path: string | undefined,
     count: number,
     controls: files.FileControls<F> = {},
+    start?: number,
   ) {
     const suffix = path === undefined ? "" : "/" + files.remotePath(path);
     if (kind !== "builds") {
@@ -5121,12 +5153,12 @@ export class TeamCityClient {
         items: entries.map(item => this.#projectedValue(item, controls.fields, files.safeFile)),
       };
     }
-    files.fileLocator(count); // Validate before adding the one-item lookahead.
+    const page = normalizePage({ limit: count, start: start ?? 0 });
     const requested = Math.min(count + 1, Number.MAX_SAFE_INTEGER);
     const raw = triage.object(
       await this.#requestJson("GET", files.treePath(kind, id) + suffix, {
         ...files.controlledFileQuery(kind, controls),
-        locator: "hidden:any," + files.fileLocator(requested, true),
+        locator: joinLocator("hidden:any", files.fileLocator(requested, true), start === undefined ? undefined : `start:${page.start}`),
         fields: `count,file(${controls.fields ?? files.artifactFileFields})`,
       }),
     );
@@ -5141,6 +5173,7 @@ export class TeamCityClient {
       count: items.length,
       items,
       hasMore: entries.length > count ? true : entries.length < requested ? false : null,
+      ...(entries.length > count && count > 0 ? { nextStart: page.start + count } : {}),
     };
   }
   public async getFileMetadata<F extends string | undefined = undefined>(

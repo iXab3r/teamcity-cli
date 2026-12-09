@@ -402,6 +402,6 @@ test("US-004 list item projections preserve count+1 lookahead without adding vie
       rt.createCli(),
       ["builds", "artifacts", "list", "42", "--limit", "2", "--fields", "custom"],
       surface,
-      { count: 2, items: [{ custom: 1 }, { custom: 2 }], hasMore: true },
+      { count: 2, items: [{ custom: 1 }, { custom: 2 }], hasMore: true, nextStart: 2 },
     );
 });

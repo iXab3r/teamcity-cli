@@ -243,6 +243,17 @@ their existing meaning. Without `--job`, the locator has `lookupLimit:5000`; set
 `TEAMCITY_CLI_LOOKUP_LIMIT` to a positive safe decimal integer to override it. Invalid values
 fall back to 5000. This is an initial request limit: paging can expand it and continue through
 history. Job-scoped initial requests omit it.
+Use `--number`, `--pinned`, or `--failed-to-start` on `builds list` to select releases and startup failures.
+For upstream snapshot dependencies use `--snapshot-dependency 'to:(id:101),recursive:true'`.
+Use `from:(id:101),recursive:true` for downstream builds. Direct artifact producers are available through
+`builds show 101 --fields 'artifact-dependencies(build(id,status))'`.
+
+`builds changes 101 --changes-from-dependencies true` includes inherited changes.
+`builds tests 101 --status failure --new-failure true` selects new failures. Use `--muted true` for
+occurrences muted at execution time. For history across builds use `builds tests --test=TEST_ID`.
+`tests list --build 101` selects logical tests; `tests list` and `problems list` accept
+`--project PROJECT --currently-failing true`. Open a specific execution with
+`tests occurrence 'build:(id:101),id:2000000001'`. A logical ID still accepts `--build`.
 `jobs builds` uses the same inclusive branch/build filters within its native scoped collection.
 `--latest` retains its documented newest finished, non-personal selection.
 
@@ -724,7 +735,7 @@ hrefs only mark presence and are not printed (TeamCity rejects `children($none)`
 [optional API reference: archive projection](https://github.com/JetBrains/teamcity-rest/blob/fc730e618ccd4b57dbbaf03425bb79a9580d19d2/rest-api/src/jetbrains/buildServer/server/rest/data/finder/impl/BuildArtifactsFinder.java#L464).
 Each listing reads one extra entry to establish `hasMore` without another request; only the
 requested number is returned. A complete list has `hasMore:false` and no footer; when more exist,
-the shared footer suggests a larger selection, such as `More results: --limit 21`. At the safe-integer boundary completeness can
+the response includes `nextStart` and the footer suggests `--start` for the next page. A zero-size selection can be enlarged with `--limit`. At the safe-integer boundary completeness can
 remain unknown (`hasMore:null`). `Next:` suggests `children` for each directory and `download`
 for each file or archive. These commands retain the selected profile and current directory path;
 unsafe shell tokens are omitted by Core's shared follow-up policy. Artifact hints also omit

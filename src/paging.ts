@@ -58,7 +58,8 @@ export function continuation(nextHref: unknown): Continuation | undefined {
     }
   }
   if (depth !== 0) return undefined;
-  const start = number(dimensions.get("start"));
+  // TeamCity omits start:0 when a filtered first window contains no matches.
+  const start = dimensions.has("start") ? number(dimensions.get("start")) : dimensions.has("lookupLimit") ? 0 : undefined;
   if (start === undefined) return undefined;
   const lookupLimit = number(dimensions.get("lookupLimit"));
   if (dimensions.has("lookupLimit") && lookupLimit === undefined) return undefined;

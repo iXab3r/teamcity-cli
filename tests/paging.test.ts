@@ -54,7 +54,7 @@ test("one extra item proves more, and only a short page without continuation pro
 
 test("an empty page that only raises the lookup limit is followed; its limit is carried", async () => {
   const pages = scripted([
-    { items: [], next: "start:0,count:4,lookupLimit:10000" },
+    { items: [], next: "count:4,lookupLimit:10000" },
     { items: [4, 5], next: "start:2,count:4,lookupLimit:15000" },
     { items: [6] },
   ]);

@@ -283,9 +283,10 @@ interface RemoteFile {
   archive?: boolean;
 }
 
-export const fileTable = tableView<RemoteFile, { items: readonly RemoteFile[]; hasMore?: boolean | null }>({
+export const fileTable = tableView<RemoteFile, { items: readonly RemoteFile[]; hasMore?: boolean | null; nextStart?: number | null }>({
   rows: (listing) => listing.items,
-  footer: listing => listing.hasMore === true ? moreResults("--limit", listing.items.length + 1)
+  footer: listing => listing.nextStart != null ? moreResults("--start", listing.nextStart)
+    : listing.hasMore === true ? moreResults("--limit", listing.items.length + 1)
     : listing.hasMore === null ? "More results may exist." : undefined,
   next: (listing, context) => {
     const input = context.input;
